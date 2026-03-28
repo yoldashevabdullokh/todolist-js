@@ -1,131 +1,110 @@
+const gameGrid = document.getElementById('game-grid');
+const timerEl = document.getElementById('timer');
+const movesEl = document.getElementById('moves');
+const overlay = document.getElementById('overlay-victory');
+const btnRestart = document.getElementById('btn-restart');
+const btnPlayAgain = document.getElementById('btn-play-again');
 
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-const scoreEl = document.getElementById('score');
-const highScoreEl = document.getElementById('high-score');
+const EMOJIS = ['🍎', '🍌', '🍒', '🍇', '🍉', '🍓', '🍍', '🥝'];
+let cards = [...EMOJIS, ...EMOJIS];
+let flippedCards = [];
+let matchedCount = 0;
+let moves = 0;
+let timer = 0;
+let timerInterval;
+let isLocked = false;
 
-// 1. Settings & State
-const GRID = 17;
-let TILE, snake, food, dir, nextDir, score, gameLoop;
-let highScore = localStorage.getItem('snake_hi') || 0;
-
-// 2. Utils: Audio
-function beep(f, d) {
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator();
-    const g = ac.createGain();
-    o.frequency.value = f;
-    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d);
-    o.connect(g); g.connect(ac.destination);
-    o.start(); o.stop(ac.currentTime + d);
-}
-
-// 3. Core Logic
-function init() {
-    TILE = canvas.clientWidth / GRID;
-    canvas.width = canvas.height = canvas.clientWidth;
-    snake = [{x:8, y:8}, {x:7, y:8}, {x:6, y:8}];
-    food = {x: 12, y: 8};
-    dir = nextDir = 'right';
-    score = 0;
-    updateStats();
-}
-
-function update() {
-    dir = nextDir;
-    let head = {...snake[0]};
-    if (dir === 'up') head.y--;
-    if (dir === 'down') head.y++;
-    if (dir === 'left') head.x--;
-    if (dir === 'right') head.x++;
-
-    // Collision
-    if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID || snake.some(s => s.x === head.x && s.y === head.y)) {
-        clearInterval(gameLoop);
-        beep(200, 0.3);
-        showScreen('overlay-gameover');
-        return;
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
     }
-
-    snake.unshift(head);
-    if (head.x === food.x && head.y === food.y) {
-        score++;
-        beep(600, 0.1);
-        spawnFood();
-        updateStats();
-    } else snake.pop();
-
-    draw();
 }
 
-function spawnFood() {
-    food = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
-    if (snake.some(s => s.x === food.x && s.y === food.y)) spawnFood();
-}
-
-function draw() {
-    // Background (Checkerboard)
-    for (let r = 0; r < GRID; r++) {
-        for (let c = 0; c < GRID; c++) {
-            ctx.fillStyle = (r+c)%2 ? '#97c95c' : '#a8d96f';
-            ctx.fillRect(c*TILE, r*TILE, TILE, TILE);
-        }
-    }
-    // Apple
-    ctx.fillStyle = '#ff3b30';
-    ctx.beginPath(); ctx.arc(food.x*TILE + TILE/2, food.y*TILE + TILE/2, TILE/2-2, 0, 7); ctx.fill();
-    // Snake
-    snake.forEach((s, i) => {
-        ctx.fillStyle = '#4a79ff';
-        ctx.beginPath();
-        ctx.roundRect(s.x*TILE+1, s.y*TILE+1, TILE-2, TILE-2, i ? 4 : 10);
-        ctx.fill();
-        if (i === 0) { // Eyes
-            ctx.fillStyle = 'white';
-            ctx.beginPath(); ctx.arc(s.x*TILE+TILE*0.3, s.y*TILE+TILE*0.3, 2, 0, 7); ctx.fill();
-            ctx.beginPath(); ctx.arc(s.x*TILE+TILE*0.7, s.y*TILE+TILE*0.3, 2, 0, 7); ctx.fill();
-        }
+function createBoard() {
+    gameGrid.innerHTML = '';
+    shuffle(cards);
+    cards.forEach((emoji, index) => {
+        const card = document.createElement('div');
+        card.classList.add('card');
+        card.dataset.emoji = emoji;
+        card.dataset.index = index;
+        card.innerHTML = `
+            <div class="card-face card-back"></div>
+            <div class="card-face card-front">${emoji}</div>
+        `;
+        card.addEventListener('click', () => flipCard(card));
+        gameGrid.appendChild(card);
     });
 }
 
-// 4. Input & UI
-window.onkeydown = e => {
-    const k = e.key.replace('Arrow', '').toLowerCase();
-    if (['up','down','left','right'].includes(k)) {
-        const opp = {up:'down', down:'up', left:'right', right:'left'};
-        if (k !== opp[dir]) nextDir = k;
+function flipCard(card) {
+    if (isLocked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+    if (!timerInterval) startTimer();
+
+    card.classList.add('flipped');
+    flippedCards.push(card);
+
+    if (flippedCards.length === 2) {
+        moves++;
+        movesEl.innerText = moves;
+        checkMatch();
     }
-};
-
-function showScreen(id) {
-    document.querySelectorAll('.overlay').forEach(o => o.classList.remove('active'));
-    if (id) document.getElementById(id).classList.add('active');
 }
 
-function updateStats() {
-    scoreEl.innerText = score;
-    if (score > highScore) {
-        highScore = score;
-        localStorage.setItem('snake_hi', highScore);
+function checkMatch() {
+    isLocked = true;
+    const [c1, c2] = flippedCards;
+
+    if (c1.dataset.emoji === c2.dataset.emoji) {
+        c1.classList.add('matched');
+        c2.classList.add('matched');
+        matchedCount += 2;
+        resetFlipped();
+        if (matchedCount === cards.length) victory();
+    } else {
+        setTimeout(() => {
+            c1.classList.remove('flipped');
+            c2.classList.remove('flipped');
+            resetFlipped();
+        }, 1000);
     }
-    highScoreEl.innerText = highScore;
-    document.getElementById('val-final').innerText = score;
 }
 
-function start() {
-    init();
-    showScreen(null);
-    gameLoop = setInterval(update, 120);
+function resetFlipped() {
+    flippedCards = [];
+    isLocked = false;
 }
 
-// Button Handlers
-document.getElementById('btn-play').onclick = start;
-document.getElementById('btn-restart').onclick = start;
-document.getElementById('btn-settings-toggle').onclick = () => showScreen('overlay-settings');
-document.getElementById('btn-settings-back').onclick = () => showScreen('overlay-menu');
-document.querySelectorAll('.toggle-group button').forEach(b => b.onclick = () => {
-    b.parentElement.querySelectorAll('button').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-});
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timer++;
+        timerEl.innerText = timer;
+    }, 1000);
+}
 
-init(); draw();
+function victory() {
+    clearInterval(timerInterval);
+    document.getElementById('final-time').innerText = timer;
+    document.getElementById('final-moves').innerText = moves;
+    overlay.classList.add('active');
+}
+
+function restart() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timer = 0;
+    moves = 0;
+    matchedCount = 0;
+    timerEl.innerText = '0';
+    movesEl.innerText = '0';
+    overlay.classList.remove('active');
+    createBoard();
+}
+
+btnRestart.onclick = restart;
+btnPlayAgain.onclick = restart;
+
+// Start Game
+createBoard();
