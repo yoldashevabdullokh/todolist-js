@@ -4,33 +4,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Memory Match</title>
+    <title>To Do List</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <div id="game-container">
+    <div id="todo-container">
         <header>
-            <h1>Memory Game</h1>
-            <div class="stats">
-                <div class="stat">Time: <span id="timer">0</span>s</div>
-                <div class="stat">Moves: <span id="moves">0</span></div>
+            <h1>My Tasks</h1>
+            <div class="input-area">
+                <input type="text" id="todo-input" placeholder="What needs to be done?">
+                <button id="btn-add">Add</button>
             </div>
-            <button id="btn-restart">Restart</button>
         </header>
 
-        <main id="game-grid"></main>
+        <main>
+            <ul id="todo-list"></ul>
+        </main>
 
-        <div id="overlay-victory" class="overlay">
-            <div class="victory-card">
-                <h2>Victory!</h2>
-                <div class="final-stats">
-                    <p>Time: <span id="final-time">0</span>s</p>
-                    <p>Moves: <span id="final-moves">0</span></p>
-                </div>
-                <button id="btn-play-again">Play Again</button>
+        <footer>
+            <div id="item-count">0 items left</div>
+            <div class="filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="active">Active</button>
+                <button class="filter-btn" data-filter="completed">Done</button>
             </div>
-        </div>
+            <button id="btn-clear">Clear Done</button>
+        </footer>
     </div>
     <script src="script.js"></script>
 </body>

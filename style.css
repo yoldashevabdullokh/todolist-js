@@ -1,9 +1,11 @@
 :root {
-    --bg-color: #f0f2f5;
-    --card-back: #2ecc71;
-    --card-front: #ffffff;
-    --text-color: #2c3e50;
-    --accent-color: #3498db;
+    --bg-color: #121212;
+    --card-bg: #1e1e1e;
+    --primary-color: #3498db;
+    --danger-color: #e74c3c;
+    --text-primary: #e0e0e0;
+    --text-secondary: #aaaaaa;
+    --border-color: #333333;
 }
 
 * {
@@ -13,143 +15,188 @@
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--bg-color);
-    color: var(--text-color);
+    color: var(--text-primary);
     display: flex;
     justify-content: center;
-    align-items: center;
+    padding: 20px;
     min-height: 100vh;
-    padding: 10px;
 }
 
-#game-container {
+#todo-container {
     width: 100%;
     max-width: 500px;
+    background-color: var(--card-bg);
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
     display: flex;
     flex-direction: column;
-    align-items: center;
+    height: fit-content;
 }
 
 header {
-    width: 100%;
+    margin-bottom: 25px;
+}
+
+h1 {
+    font-size: 2rem;
     margin-bottom: 20px;
     text-align: center;
 }
 
-h1 {
-    margin-bottom: 10px;
+.input-area {
+    display: flex;
+    gap: 10px;
 }
 
-.stats {
-    display: flex;
-    justify-content: space-around;
-    width: 100%;
-    margin-bottom: 15px;
-    font-weight: bold;
-    font-size: 1.2rem;
+input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 2px solid var(--border-color);
+    background-color: #2c2c2c;
+    color: var(--text-primary);
+    border-radius: 8px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+input:focus {
+    border-color: var(--primary-color);
 }
 
 button {
-    padding: 10px 20px;
-    font-size: 1rem;
+    cursor: pointer;
     font-weight: bold;
     border: none;
     border-radius: 8px;
-    background-color: var(--card-back);
+    transition: opacity 0.2s;
+}
+
+#btn-add {
+    padding: 0 20px;
+    background-color: var(--primary-color);
     color: white;
-    cursor: pointer;
 }
 
-button:active {
-    transform: scale(0.98);
+button:hover {
+    opacity: 0.9;
 }
 
-/* Grid Styling */
-#game-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+/* List Styling */
+ul {
+    list-style: none;
+    margin-top: 20px;
+}
+
+li {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
     gap: 10px;
-    width: 100%;
-    perspective: 1000px;
 }
 
-.card {
-    aspect-ratio: 1 / 1;
-    position: relative;
-    transform-style: preserve-3d;
-    transition: transform 0.5s;
+li:last-child {
+    border-bottom: none;
+}
+
+.task-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     cursor: pointer;
+    overflow-wrap: anywhere;
 }
 
-.card.flipped {
-    transform: rotateY(180deg);
+details summary {
+    list-style: none;
+    outline: none;
 }
 
-.card.matched {
-    visibility: visible;
-    cursor: default;
-}
-
-.card-face {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    backface-visibility: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 2.5rem;
-    border-radius: 8px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
-.card-back {
-    background-color: var(--card-back);
-}
-
-.card-front {
-    background-color: var(--card-front);
-    transform: rotateY(180deg);
-}
-
-/* Victory Overlay */
-.overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
+details summary::-webkit-details-marker {
     display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 10;
 }
 
-.overlay.active {
+.full-text {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    margin-top: 5px;
+    padding-left: 5px;
+    border-left: 2px solid var(--primary-color);
+}
+
+.task-text {
+    font-size: 1.05rem;
+}
+
+.task-text.completed {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+}
+
+.task-date {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.delete-btn {
+    padding: 6px 12px;
+    background-color: transparent;
+    color: var(--danger-color);
+    font-size: 0.9rem;
+}
+
+/* Footer Styling */
+footer {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 2px solid var(--border-color);
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
 }
 
-.victory-card {
-    background-color: white;
-    padding: 40px;
-    border-radius: 20px;
-    text-align: center;
+#item-count {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
 }
 
-.final-stats {
-    margin: 20px 0;
-    font-size: 1.5rem;
+.filters {
+    display: flex;
+    gap: 10px;
+}
+
+.filter-btn {
+    padding: 6px 12px;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.filter-btn.active {
+    background-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+#btn-clear {
+    background: none;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    text-decoration: underline;
 }
 
 /* Responsive adjustment */
 @media (max-width: 400px) {
-    #game-grid {
-        gap: 5px;
+    #todo-container {
+        padding: 20px;
     }
 
-    .card-face {
-        font-size: 1.8rem;
+    h1 {
+        font-size: 1.5rem;
     }
 }

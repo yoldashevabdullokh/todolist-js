@@ -1,110 +1,110 @@
-const gameGrid = document.getElementById('game-grid');
-const timerEl = document.getElementById('timer');
-const movesEl = document.getElementById('moves');
-const overlay = document.getElementById('overlay-victory');
-const btnRestart = document.getElementById('btn-restart');
-const btnPlayAgain = document.getElementById('btn-play-again');
+const todoInput = document.getElementById('todo-input');
+const btnAdd = document.getElementById('btn-add');
+const todoList = document.getElementById('todo-list');
+const itemCount = document.getElementById('item-count');
+const btnClear = document.getElementById('btn-clear');
+const filterBtns = document.querySelectorAll('.filter-btn');
 
-const EMOJIS = ['🍎', '🍌', '🍒', '🍇', '🍉', '🍓', '🍍', '🥝'];
-let cards = [...EMOJIS, ...EMOJIS];
-let flippedCards = [];
-let matchedCount = 0;
-let moves = 0;
-let timer = 0;
-let timerInterval;
-let isLocked = false;
+let tasks = JSON.parse(localStorage.getItem('my-tasks')) || [];
+let currentFilter = 'all';
 
-function shuffle(array) {
-    for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [array[i], array[j]] = [array[j], array[i]];
-    }
+function save() {
+    localStorage.setItem('my-tasks', JSON.stringify(tasks));
 }
 
-function createBoard() {
-    gameGrid.innerHTML = '';
-    shuffle(cards);
-    cards.forEach((emoji, index) => {
-        const card = document.createElement('div');
-        card.classList.add('card');
-        card.dataset.emoji = emoji;
-        card.dataset.index = index;
-        card.innerHTML = `
-            <div class="card-face card-back"></div>
-            <div class="card-face card-front">${emoji}</div>
-        `;
-        card.addEventListener('click', () => flipCard(card));
-        gameGrid.appendChild(card);
+function render() {
+    todoList.innerHTML = '';
+
+    const filteredTasks = tasks.filter(task => {
+        if (currentFilter === 'active') return !task.completed;
+        if (currentFilter === 'completed') return task.completed;
+        return true;
     });
+
+    filteredTasks.forEach(task => {
+        const li = document.createElement('li');
+        const dateStr = new Date(task.createdAt).toLocaleString('uz-UZ', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+
+        const isLong = task.text.length > 50;
+        const taskHtml = isLong
+            ? `<details>
+                 <summary class="task-text ${task.completed ? 'completed' : ''}">${task.text.substring(0, 50)}...</summary>
+                 <p class="full-text">${task.text}</p>
+               </details>`
+            : `<span class="task-text ${task.completed ? 'completed' : ''}">${task.text}</span>`;
+
+        li.innerHTML = `
+            <input type="checkbox" ${task.completed ? 'checked' : ''}>
+            <div class="task-info">
+                ${taskHtml}
+                <span class="task-date">${dateStr}</span>
+            </div>
+            <button class="delete-btn">Delete</button>
+        `;
+
+        // Toggle logic
+        const cb = li.querySelector('input');
+        const text = li.querySelector('.task-text');
+        const toggle = () => {
+            task.completed = !task.completed;
+            save();
+            render();
+        };
+        cb.onchange = toggle;
+        text.onclick = toggle;
+
+        // Delete logic
+        li.querySelector('.delete-btn').onclick = () => {
+            tasks = tasks.filter(t => t.id !== task.id);
+            save();
+            render();
+        };
+
+        todoList.appendChild(li);
+    });
+
+    const activeCount = tasks.filter(t => !t.completed).length;
+    itemCount.innerText = `${activeCount} item${activeCount !== 1 ? 's' : ''} left`;
 }
 
-function flipCard(card) {
-    if (isLocked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+function addTask() {
+    const text = todoInput.value.trim();
+    if (!text) return;
 
-    if (!timerInterval) startTimer();
+    const newTask = {
+        id: Date.now(),
+        text: text,
+        completed: false,
+        createdAt: new Date().toISOString()
+    };
 
-    card.classList.add('flipped');
-    flippedCards.push(card);
-
-    if (flippedCards.length === 2) {
-        moves++;
-        movesEl.innerText = moves;
-        checkMatch();
-    }
+    tasks.push(newTask);
+    save();
+    todoInput.value = '';
+    render();
 }
 
-function checkMatch() {
-    isLocked = true;
-    const [c1, c2] = flippedCards;
+// Event Listeners
+btnAdd.onclick = addTask;
+todoInput.onkeydown = (e) => { if (e.key === 'Enter') addTask(); };
 
-    if (c1.dataset.emoji === c2.dataset.emoji) {
-        c1.classList.add('matched');
-        c2.classList.add('matched');
-        matchedCount += 2;
-        resetFlipped();
-        if (matchedCount === cards.length) victory();
-    } else {
-        setTimeout(() => {
-            c1.classList.remove('flipped');
-            c2.classList.remove('flipped');
-            resetFlipped();
-        }, 1000);
-    }
-}
+btnClear.onclick = () => {
+    tasks = tasks.filter(t => !t.completed);
+    save();
+    render();
+};
 
-function resetFlipped() {
-    flippedCards = [];
-    isLocked = false;
-}
+filterBtns.forEach(btn => {
+    btn.onclick = () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+    };
+});
 
-function startTimer() {
-    timerInterval = setInterval(() => {
-        timer++;
-        timerEl.innerText = timer;
-    }, 1000);
-}
-
-function victory() {
-    clearInterval(timerInterval);
-    document.getElementById('final-time').innerText = timer;
-    document.getElementById('final-moves').innerText = moves;
-    overlay.classList.add('active');
-}
-
-function restart() {
-    clearInterval(timerInterval);
-    timerInterval = null;
-    timer = 0;
-    moves = 0;
-    matchedCount = 0;
-    timerEl.innerText = '0';
-    movesEl.innerText = '0';
-    overlay.classList.remove('active');
-    createBoard();
-}
-
-btnRestart.onclick = restart;
-btnPlayAgain.onclick = restart;
-
-// Start Game
-createBoard();
+// Initial Render
+render();
